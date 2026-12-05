@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -47,4 +47,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const outDir =
   process.env.MAKEFUN_OUTPUT_DIR ?? join(here, "..", "output");
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), ENTRY + "\n", "utf8");
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, ENTRY + "\n", "utf8");
+
+// Read-back: the grader gates on the file's exact bytes, so prove
+// the write landed whole before reporting success. A partial write
+// or a wrong directory must fail loudly here, not silently upstream.
+const written = readFileSync(outPath, "utf8");
+if (written !== ENTRY + "\n") {
+  throw new Error(
+    `read-back mismatch: wrote ${[...ENTRY].length + 1} chars, ` +
+      `read back ${[...written].length} chars`,
+  );
+}
